@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HTTP拉取指标数据提供器 - GoodNewsRingHttpPullGoat</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <!-- 头部 -->
+        <header class="header">
+            <div class="header-content">
+                <h1>🐐 HTTP拉取指标数据提供器</h1>
+                <p>GoodNewsRingHttpPullGoat - 端口: 62571</p>
+            </div>
+            <div class="header-actions">
+                <button id="refreshBtn" class="btn btn-secondary">
+                    <span class="icon">🔄</span> 刷新
+                </button>
+                <button id="addMetricBtn" class="btn btn-primary">
+                    <span class="icon">➕</span> 添加指标
+                </button>
+            </div>
+        </header>
+
+        <!-- 系统状态 -->
+        <section class="status-section">
+            <h3><span class="icon">📊</span> 系统状态</h3>
+            <div class="status-grid">
+                <div class="status-item">
+                    <div class="status-label">总指标数:</div>
+                    <div class="status-value" id="totalMetrics">0</div>
+                </div>
+                <div class="status-item">
+                    <div class="status-label">活跃指标:</div>
+                    <div class="status-value" id="activeMetrics">0</div>
+                </div>
+                <div class="status-item">
+                    <div class="status-label">服务状态:</div>
+                    <div class="status-value" id="serviceStatus">运行中</div>
+                </div>
+                <div class="status-item">
+                    <div class="status-label">最后更新:</div>
+                    <div class="status-value" id="lastUpdate">-</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 指标列表 -->
+        <section class="metrics-section">
+            <div class="section-header">
+                <h3><span class="icon">📈</span> 指标列表</h3>
+            </div>
+            <div id="metricsContainer" class="metrics-container">
+                <div class="loading">
+                    <span class="icon">⏳</span>
+                    <p>加载指标数据中...</p>
+                    <p>请稍候...</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- API文档 -->
+        <section class="api-section">
+            <h3><span class="icon">📚</span> API文档</h3>
+            <div class="api-docs">
+                <div class="api-endpoint">
+                    <h4>获取指标数据</h4>
+                    <code>GET /api/metrics/{id}</code>
+                    <p>获取指定指标的当前数值，支持认证头部验证</p>
+                </div>
+                <div class="api-endpoint">
+                    <h4>获取指标列表</h4>
+                    <code>GET /api/metrics</code>
+                    <p>获取所有可用指标的列表</p>
+                </div>
+                <div class="api-endpoint">
+                    <h4>健康检查</h4>
+                    <code>GET /api/health</code>
+                    <p>检查服务状态和指标统计信息</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 访问日志 -->
+        <section class="logs-section">
+            <div class="section-header">
+                <h3><span class="icon">📝</span> 访问日志</h3>
+                <button id="clearLogsBtn" class="btn btn-secondary">
+                    <span class="icon">🗑️</span> 清空日志
+                </button>
+            </div>
+            <div id="logsContainer" class="logs-container">
+                <div class="log-entry">
+                    <div class="log-time">[02:05:00]</div>
+                    <div class="log-message">HTTP拉取指标数据提供器已启动</div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- 添加指标模态框 -->
+    <div id="addMetricModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4><span class="icon">➕</span> 添加新指标</h4>
+                <span class="close">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form id="addMetricForm">
+                    <div class="form-group">
+                        <label for="metricName">指标名称:</label>
+                        <input type="text" id="metricName" name="name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="metricDescription">指标描述:</label>
+                        <input type="text" id="metricDescription" name="description">
+                    </div>
+                    <div class="form-group">
+                        <label for="metricUnit">单位:</label>
+                        <input type="text" id="metricUnit" name="unit">
+                    </div>
+                    <div class="form-group">
+                        <label for="metricDataType">数据类型:</label>
+                        <select id="metricDataType" name="data_type">
+                            <option value="number">数值</option>
+                            <option value="percentage">百分比</option>
+                            <option value="count">计数</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="metricMinValue">最小值:</label>
+                        <input type="number" id="metricMinValue" name="min_value" step="0.01" value="0">
+                    </div>
+                    <div class="form-group">
+                        <label for="metricMaxValue">最大值:</label>
+                        <input type="number" id="metricMaxValue" name="max_value" step="0.01" value="100">
+                    </div>
+                    <div class="form-group">
+                        <label for="metricChangeRate">变化率(每秒):</label>
+                        <input type="number" id="metricChangeRate" name="change_rate" step="0.01" value="1">
+                    </div>
+                    <div class="form-group">
+                        <label for="metricAuthToken">认证令牌:</label>
+                        <input type="text" id="metricAuthToken" name="auth_token" placeholder="可选：留空表示无需认证">
+                    </div>
+                    <div class="form-group">
+                        <label for="metricActive">状态:</label>
+                        <input type="checkbox" id="metricActive" name="active" checked>
+                        <span>激活</span>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">
+                            <span class="icon">💾</span> 保存
+                        </button>
+                        <button type="button" class="btn btn-secondary" onclick="closeModal()">
+                            <span class="icon">❌</span> 取消
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
