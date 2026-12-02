@@ -8,20 +8,20 @@ import (
 
 // Config 应用配置
 type Config struct {
-	Port            string
-	Host            string
-	UpdateInterval  int    // 数据更新间隔（秒）
-	LogLevel        string
+	Port             string
+	Host             string
+	UpdateInterval   int // 数据更新间隔（秒）
+	LogLevel         string
 	DefaultAuthToken string
 }
 
 // GetConfig 获取配置
 func GetConfig() *Config {
 	return &Config{
-		Port:            getEnv("PORT", "62571"),
-		Host:            getEnv("HOST", "localhost"),
-		UpdateInterval:  getEnvAsInt("UPDATE_INTERVAL", 1), // 每秒更新一次数据
-		LogLevel:        getEnv("LOG_LEVEL", "info"),
+		Port:             getEnv("PORT", "62571"),
+		Host:             getEnv("HOST", "0.0.0.0"),
+		UpdateInterval:   getEnvAsInt("UPDATE_INTERVAL", 1), // 每秒更新一次数据
+		LogLevel:         getEnv("LOG_LEVEL", "info"),
 		DefaultAuthToken: getEnv("DEFAULT_AUTH_TOKEN", "pull-goat-default-token"),
 	}
 }
