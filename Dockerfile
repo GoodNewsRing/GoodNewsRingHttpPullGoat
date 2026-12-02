@@ -59,11 +59,12 @@ RUN mkdir -p /app/data /app/logs && \
 USER appuser
 
 # 暴露端口 (默认8080，可通过环境变量配置)
-EXPOSE 8080
+# 进程实际监听 config 里的 62571（deploy.sh 映射 58308:62571），健康检查必须打这个端口。
+EXPOSE 62571
 
 # 健康检查
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-    CMD wget --no-verbose --tries=1 --spider http://localhost:8080/api/health || exit 1
+    CMD wget --no-verbose --tries=1 --spider http://localhost:62571/api/health || exit 1
 
 # 启动应用
 CMD ["./goodnewsring-pullgoat"]
