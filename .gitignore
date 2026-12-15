@@ -96,3 +96,6 @@ $RECYCLE.BIN/
 *.cer
 *.p12
 *.pfx
+
+# ===== 本地部署产物 =====
+server-url.txt
