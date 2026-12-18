@@ -8,22 +8,22 @@ import (
 
 // Metric 指标数据模型
 type Metric struct {
-	ID          int     `json:"id"`
-	Name        string  `json:"name"`
-	Description string  `json:"description"`
-	Value       float64 `json:"value"`
-	Unit        string  `json:"unit"`
-	DataType    string  `json:"data_type"`    // number, percentage, count
-	MinValue    float64 `json:"min_value"`
-	MaxValue    float64 `json:"max_value"`
-	ChangeRate  float64 `json:"change_rate"`  // 变化率 (每秒变化量)
-	AuthToken   string  `json:"auth_token"`   // 认证令牌
-	Format      string  `json:"format"`       // json, xml
-	Active      bool    `json:"active"`
-	CreatedAt   string  `json:"created_at"`
-	UpdatedAt   string  `json:"updated_at"`
-	LastValue   float64 `json:"-"`            // 上次的值，用于计算变化
-	LastUpdate  time.Time `json:"-"`          // 上次更新时间
+	ID          int       `json:"id"`
+	Name        string    `json:"name"`
+	Description string    `json:"description"`
+	Value       float64   `json:"value"`
+	Unit        string    `json:"unit"`
+	DataType    string    `json:"data_type"` // number, percentage, count
+	MinValue    float64   `json:"min_value"`
+	MaxValue    float64   `json:"max_value"`
+	ChangeRate  float64   `json:"change_rate"` // 变化率 (每秒变化量)
+	AuthToken   string    `json:"auth_token"`  // 认证令牌
+	Format      string    `json:"format"`      // json, xml
+	Active      bool      `json:"active"`
+	CreatedAt   string    `json:"created_at"`
+	UpdatedAt   string    `json:"updated_at"`
+	LastValue   float64   `json:"-"` // 上次的值，用于计算变化
+	LastUpdate  time.Time `json:"-"` // 上次更新时间
 }
 
 // CreateMetricRequest 创建指标请求
@@ -71,7 +71,7 @@ type MetricListResponse struct {
 // NewMetric 创建新指标
 func NewMetric(req CreateMetricRequest) *Metric {
 	now := time.Now()
-	
+
 	// 设置默认值
 	if req.DataType == "" {
 		req.DataType = "number"
@@ -86,10 +86,10 @@ func NewMetric(req CreateMetricRequest) *Metric {
 	if req.ChangeRate == 0 {
 		req.ChangeRate = 1.0 // 默认每秒变化1
 	}
-	
+
 	// 生成初始值
 	initialValue := req.MinValue + rand.Float64()*(req.MaxValue-req.MinValue)
-	
+
 	return &Metric{
 		Name:        req.Name,
 		Description: req.Description,
@@ -114,32 +114,32 @@ func (m *Metric) UpdateValue() {
 	if !m.Active {
 		return
 	}
-	
+
 	now := time.Now()
 	elapsed := now.Sub(m.LastUpdate).Seconds()
-	
+
 	// 计算变化量
 	change := m.ChangeRate * elapsed
-	
+
 	// 添加随机波动 (±20%)
 	randomFactor := 0.8 + rand.Float64()*0.4
 	change *= randomFactor
-	
+
 	// 随机决定增加还是减少
 	if rand.Float64() < 0.5 {
 		change = -change
 	}
-	
+
 	// 更新值
 	newValue := m.Value + change
-	
+
 	// 确保值在范围内
 	if newValue < m.MinValue {
 		newValue = m.MinValue + rand.Float64()*(m.MaxValue-m.MinValue)*0.1
 	} else if newValue > m.MaxValue {
 		newValue = m.MaxValue - rand.Float64()*(m.MaxValue-m.MinValue)*0.1
 	}
-	
+
 	m.LastValue = m.Value
 	m.Value = newValue
 	m.LastUpdate = now
@@ -172,7 +172,7 @@ func (m *Metric) ToResponse() MetricResponse {
 // Update 更新指标配置
 func (m *Metric) Update(req UpdateMetricRequest) {
 	now := time.Now()
-	
+
 	if req.Name != nil {
 		m.Name = *req.Name
 	}
@@ -203,6 +203,6 @@ func (m *Metric) Update(req UpdateMetricRequest) {
 	if req.Active != nil {
 		m.Active = *req.Active
 	}
-	
+
 	m.UpdatedAt = now.Format("2006/1/2 15:04:05")
 }

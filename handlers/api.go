@@ -3,10 +3,11 @@ package handlers
 import (
 	"net/http"
 	"strconv"
+	"time"
 
-	"github.com/gin-gonic/gin"
 	"github.com/GoodNewsRing/GoodNewsRingHttpPullGoat/models"
 	"github.com/GoodNewsRing/GoodNewsRingHttpPullGoat/services"
+	"github.com/gin-gonic/gin"
 )
 
 // APIHandler API处理器
@@ -32,20 +33,20 @@ func (h *APIHandler) GetMetric(c *gin.Context) {
 		})
 		return
 	}
-	
+
 	// 检查认证
 	authToken := c.GetHeader("Authorization")
 	if authToken == "" {
 		authToken = c.GetHeader("X-API-Token")
 	}
-	
+
 	if !h.metricService.ValidateAuth(id, authToken) {
 		c.JSON(http.StatusUnauthorized, gin.H{
 			"error": "Unauthorized: Invalid or missing authentication token",
 		})
 		return
 	}
-	
+
 	metric, exists := h.metricService.GetMetric(id)
 	if !exists {
 		c.JSON(http.StatusNotFound, gin.H{
@@ -53,14 +54,14 @@ func (h *APIHandler) GetMetric(c *gin.Context) {
 		})
 		return
 	}
-	
+
 	if !metric.Active {
 		c.JSON(http.StatusServiceUnavailable, gin.H{
 			"error": "Metric is not active",
 		})
 		return
 	}
-	
+
 	// 返回指标数据
 	response := metric.ToResponse()
 	c.JSON(http.StatusOK, response)
@@ -70,28 +71,24 @@ func (h *APIHandler) GetMetric(c *gin.Context) {
 // GET /api/metrics
 func (h *APIHandler) GetAllMetrics(c *gin.Context) {
 	metrics := h.metricService.GetAllMetrics()
-	
+
 	// 过滤掉敏感信息
 	publicMetrics := make([]gin.H, 0, len(metrics))
 	for _, metric := range metrics {
 		publicMetrics = append(publicMetrics, gin.H{
-			"id":          metric.ID,
-			"name":        metric.Name,
-			"description": metric.Description,
-			"unit":        metric.Unit,
-			"data_type":   metric.DataType,
-			"format":      metric.Format,
-			"active":      metric.Active,
+			"id":            metric.ID,
+			"name":          metric.Name,
+			"description":   metric.Description,
+			"unit":          metric.Unit,
+			"data_type":     metric.DataType,
+			"format":        metric.Format,
+			"active":        metric.Active,
 			"auth_required": metric.AuthToken != "",
 		})
 	}
-	
-	c.JSON(http.StatusOK, models.MetricListResponse{
-		Metrics: nil, // 不返回完整的指标数据
-		Total:   len(metrics),
-	})
-	
-	// 返回简化的响应
+
+	// 只写一次响应。此前在 gin.H 响应之前还有一次 c.JSON(MetricListResponse)，
+	// 同一个请求写两遍 body 会拼出两段 JSON，客户端解析失败。
 	c.JSON(http.StatusOK, gin.H{
 		"metrics": publicMetrics,
 		"total":   len(metrics),
@@ -108,7 +105,7 @@ func (h *APIHandler) CreateMetric(c *gin.Context) {
 		})
 		return
 	}
-	
+
 	metric := h.metricService.CreateMetric(req)
 	c.JSON(http.StatusCreated, metric)
 }
@@ -124,7 +121,7 @@ func (h *APIHandler) UpdateMetric(c *gin.Context) {
 		})
 		return
 	}
-	
+
 	var req models.UpdateMetricRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{
@@ -132,7 +129,7 @@ func (h *APIHandler) UpdateMetric(c *gin.Context) {
 		})
 		return
 	}
-	
+
 	metric, exists := h.metricService.UpdateMetric(id, req)
 	if !exists {
 		c.JSON(http.StatusNotFound, gin.H{
@@ -140,7 +137,7 @@ func (h *APIHandler) UpdateMetric(c *gin.Context) {
 		})
 		return
 	}
-	
+
 	c.JSON(http.StatusOK, metric)
 }
 
@@ -155,14 +152,14 @@ func (h *APIHandler) DeleteMetric(c *gin.Context) {
 		})
 		return
 	}
-	
+
 	if !h.metricService.DeleteMetric(id) {
 		c.JSON(http.StatusNotFound, gin.H{
 			"error": "Metric not found",
 		})
 		return
 	}
-	
+
 	c.JSON(http.StatusOK, gin.H{
 		"message": "Metric deleted successfully",
 	})
@@ -179,20 +176,20 @@ func (h *APIHandler) GetMetricValue(c *gin.Context) {
 		})
 		return
 	}
-	
+
 	// 检查认证
 	authToken := c.GetHeader("Authorization")
 	if authToken == "" {
 		authToken = c.GetHeader("X-API-Token")
 	}
-	
+
 	if !h.metricService.ValidateAuth(id, authToken) {
 		c.JSON(http.StatusUnauthorized, gin.H{
 			"error": "Unauthorized",
 		})
 		return
 	}
-	
+
 	metric, exists := h.metricService.GetMetric(id)
 	if !exists {
 		c.JSON(http.StatusNotFound, gin.H{
@@ -200,14 +197,14 @@ func (h *APIHandler) GetMetricValue(c *gin.Context) {
 		})
 		return
 	}
-	
+
 	if !metric.Active {
 		c.JSON(http.StatusServiceUnavailable, gin.H{
 			"error": "Metric is not active",
 		})
 		return
 	}
-	
+
 	// 只返回数值
 	c.JSON(http.StatusOK, gin.H{
 		"value": metric.GetFormattedValue(),
@@ -224,11 +221,11 @@ func (h *APIHandler) HealthCheck(c *gin.Context) {
 			activeCount++
 		}
 	}
-	
+
 	c.JSON(http.StatusOK, gin.H{
 		"status":         "healthy",
 		"total_metrics":  len(metrics),
 		"active_metrics": activeCount,
-		"timestamp":      gin.H{},
+		"timestamp":      time.Now().Unix(),
 	})
 }

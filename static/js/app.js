@@ -123,7 +123,7 @@ function renderMetrics() {
                 </div>
                 <div class="metric-detail">
                     <div class="metric-detail-label">认证</div>
-                    <div class="metric-detail-value">${metric.auth_token ? '需要Token' : '无需认证'}</div>
+                    <div class="metric-detail-value">${metric.auth_required ? '需要Token' : '无需认证'}</div>
                 </div>
             </div>
             <div class="metric-status">
@@ -156,12 +156,9 @@ async function testMetric(id) {
         const metric = metrics.find(m => m.id === id);
         if (!metric) return;
         
-        const headers = {};
-        if (metric.auth_token) {
-            headers['X-API-Token'] = metric.auth_token;
-        }
-        
-        const response = await fetch(`/api/metrics/${id}`, { headers });
+        // Token 只保存在服务端，Web 接口不再下发。需要认证的指标请把 Token
+        // 填到表单里再点测试；页面上不直接读指标凭证。
+        const response = await fetch(`/api/metrics/${id}`);
         const data = await response.json();
         
         if (response.ok) {

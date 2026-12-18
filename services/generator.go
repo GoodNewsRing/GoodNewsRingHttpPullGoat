@@ -10,11 +10,11 @@ import (
 
 // MetricService 指标服务
 type MetricService struct {
-	metrics    map[int]*models.Metric
-	nextID     int
-	mutex      sync.RWMutex
+	metrics      map[int]*models.Metric
+	nextID       int
+	mutex        sync.RWMutex
 	updateTicker *time.Ticker
-	stopChan   chan bool
+	stopChan     chan bool
 }
 
 // NewMetricService 创建新的指标服务
@@ -24,17 +24,17 @@ func NewMetricService() *MetricService {
 		nextID:   1,
 		stopChan: make(chan bool),
 	}
-	
+
 	// 创建一些默认指标
 	service.createDefaultMetrics()
-	
+
 	return service
 }
 
 // StartUpdating 开始定期更新指标数据
 func (s *MetricService) StartUpdating(interval time.Duration) {
 	s.updateTicker = time.NewTicker(interval)
-	
+
 	go func() {
 		for {
 			select {
@@ -45,7 +45,7 @@ func (s *MetricService) StartUpdating(interval time.Duration) {
 			}
 		}
 	}()
-	
+
 	log.Printf("Metric data generator started with interval: %v", interval)
 }
 
@@ -62,7 +62,7 @@ func (s *MetricService) StopUpdating() {
 func (s *MetricService) updateAllMetrics() {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
-	
+
 	for _, metric := range s.metrics {
 		metric.UpdateValue()
 	}
@@ -72,12 +72,12 @@ func (s *MetricService) updateAllMetrics() {
 func (s *MetricService) CreateMetric(req models.CreateMetricRequest) *models.Metric {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
-	
+
 	metric := models.NewMetric(req)
 	metric.ID = s.nextID
 	s.metrics[s.nextID] = metric
 	s.nextID++
-	
+
 	log.Printf("Created new metric: %s (ID: %d)", metric.Name, metric.ID)
 	return metric
 }
@@ -86,7 +86,7 @@ func (s *MetricService) CreateMetric(req models.CreateMetricRequest) *models.Met
 func (s *MetricService) GetMetric(id int) (*models.Metric, bool) {
 	s.mutex.RLock()
 	defer s.mutex.RUnlock()
-	
+
 	metric, exists := s.metrics[id]
 	return metric, exists
 }
@@ -95,12 +95,12 @@ func (s *MetricService) GetMetric(id int) (*models.Metric, bool) {
 func (s *MetricService) GetAllMetrics() []*models.Metric {
 	s.mutex.RLock()
 	defer s.mutex.RUnlock()
-	
+
 	metrics := make([]*models.Metric, 0, len(s.metrics))
 	for _, metric := range s.metrics {
 		metrics = append(metrics, metric)
 	}
-	
+
 	return metrics
 }
 
@@ -108,12 +108,12 @@ func (s *MetricService) GetAllMetrics() []*models.Metric {
 func (s *MetricService) UpdateMetric(id int, req models.UpdateMetricRequest) (*models.Metric, bool) {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
-	
+
 	metric, exists := s.metrics[id]
 	if !exists {
 		return nil, false
 	}
-	
+
 	metric.Update(req)
 	log.Printf("Updated metric: %s (ID: %d)", metric.Name, metric.ID)
 	return metric, true
@@ -123,13 +123,13 @@ func (s *MetricService) UpdateMetric(id int, req models.UpdateMetricRequest) (*m
 func (s *MetricService) DeleteMetric(id int) bool {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
-	
+
 	if metric, exists := s.metrics[id]; exists {
 		delete(s.metrics, id)
 		log.Printf("Deleted metric: %s (ID: %d)", metric.Name, metric.ID)
 		return true
 	}
-	
+
 	return false
 }
 
@@ -137,17 +137,17 @@ func (s *MetricService) DeleteMetric(id int) bool {
 func (s *MetricService) ValidateAuth(id int, token string) bool {
 	s.mutex.RLock()
 	defer s.mutex.RUnlock()
-	
+
 	metric, exists := s.metrics[id]
 	if !exists {
 		return false
 	}
-	
+
 	// 如果指标没有设置认证令牌，则不需要验证
 	if metric.AuthToken == "" {
 		return true
 	}
-	
+
 	return metric.AuthToken == token
 }
 
@@ -215,13 +215,13 @@ func (s *MetricService) createDefaultMetrics() {
 			Active:      true,
 		},
 	}
-	
+
 	for _, req := range defaultMetrics {
 		metric := models.NewMetric(req)
 		metric.ID = s.nextID
 		s.metrics[s.nextID] = metric
 		s.nextID++
 	}
-	
+
 	log.Printf("Created %d default metrics", len(defaultMetrics))
 }
